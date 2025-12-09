@@ -4,8 +4,8 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { cameraStyles } from '../utils/styles'; 
 
-// Tambahkan prop shouldCapture, setCountdown, dan hilangkan tombol manual
-const CameraCapture = ({ onPhotoTaken, shouldCapture, setCountdown }) => { 
+// Tambahkan prop shouldCapture dan hilangkan tombol manual
+const CameraCapture = ({ onPhotoTaken, shouldCapture }) => { 
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const [stream, setStream] = useState(null);
@@ -15,9 +15,32 @@ const CameraCapture = ({ onPhotoTaken, shouldCapture, setCountdown }) => {
   const handleCapture = useCallback(() => {
     const video = videoRef.current;
     
-    if (!video || !canvasRef.current || !isReady || video.videoWidth === 0) {
-        console.error("CAPTURE ERROR [Capture]: Video stream belum siap.");
+    if (!video || !canvasRef.current) {
+        console.error("CAPTURE ERROR [Capture]: Video atau canvas belum siap.");
         return; 
+    }
+    
+    // Tunggu sebentar jika video belum siap
+    if (!isReady || video.videoWidth === 0) {
+        console.log("LOG [Capture]: Video belum siap, mencoba lagi dalam 100ms...");
+        setTimeout(() => {
+            if (videoRef.current && videoRef.current.videoWidth > 0) {
+                // Coba capture lagi dengan memanggil logic langsung
+                const canvas = canvasRef.current;
+                const context = canvas.getContext('2d');
+                canvas.width = videoRef.current.videoWidth;
+                canvas.height = videoRef.current.videoHeight;
+                context.translate(canvas.width, 0);
+                context.scale(-1, 1);
+                context.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+                context.setTransform(1, 0, 0, 1, 0, 0);
+                const imageDataURL = canvas.toDataURL('image/png');
+                onPhotoTaken(imageDataURL);
+            } else {
+                console.error("CAPTURE ERROR [Capture]: Video stream gagal siap setelah delay.");
+            }
+        }, 100);
+        return;
     }
 
     const canvas = canvasRef.current;
@@ -43,7 +66,12 @@ const CameraCapture = ({ onPhotoTaken, shouldCapture, setCountdown }) => {
   useEffect(() => {
       if (shouldCapture) {
           console.log("LOG [Capture]: Menerima sinyal 'shouldCapture', menjepret otomatis.");
-          handleCapture();
+          // Beri delay 300ms untuk memastikan video stream siap
+          const timeoutId = setTimeout(() => {
+              handleCapture();
+          }, 300);
+          
+          return () => clearTimeout(timeoutId);
       }
   }, [shouldCapture, handleCapture]); // Berjalan saat sinyal shouldCapture berubah menjadi true
 
@@ -77,7 +105,7 @@ const CameraCapture = ({ onPhotoTaken, shouldCapture, setCountdown }) => {
 
   return (
     <div style={cameraStyles.container}>
-      {/* Tampilan Live Feed */}
+      {/* Tampilan Live Feed dengan Overlay Kamera */}
       {stream && (
         <div style={cameraStyles.videoContainer}>
             <video 
@@ -86,14 +114,51 @@ const CameraCapture = ({ onPhotoTaken, shouldCapture, setCountdown }) => {
               playsInline 
               style={cameraStyles.videoFeed} 
             />
+            
+            {/* Overlay Viewfinder Modern */}
+            <div style={cameraStyles.viewfinderOverlay}>
+                {/* Camera Body Details */}
+                <div style={cameraStyles.cameraBody}>
+                    <div style={cameraStyles.cameraLens}></div>
+                    <div style={cameraStyles.cameraShutter}></div>
+                    <div style={cameraStyles.cameraFlash}></div>
+                </div>
+                
+                {/* Corner brackets */}
+                <div style={cameraStyles.cornerTopLeft}></div>
+                <div style={cameraStyles.cornerTopRight}></div>
+                <div style={cameraStyles.cornerBottomLeft}></div>
+                <div style={cameraStyles.cornerBottomRight}></div>
+                
+                {/* Center focus indicator */}
+                <div style={cameraStyles.focusIndicator}>
+                    <div style={cameraStyles.focusRing}></div>
+                </div>
+                
+                {/* Camera info */}
+                <div style={cameraStyles.cameraInfo}>
+                    <div style={cameraStyles.recIndicator}>● REC</div>
+                    <div style={cameraStyles.cameraMode}>PHOTO</div>
+                </div>
+                
+                {/* Camera controls */}
+                <div style={cameraStyles.cameraControls}>
+                    <div style={cameraStyles.controlButton}>●</div>
+                    <div style={cameraStyles.controlButton}>●</div>
+                    <div style={cameraStyles.controlButton}>●</div>
+                </div>
+            </div>
         </div>
       )}
 
       {/* Pesan status / error */}
       {!stream && (
-        <p style={{ color: isReady ? 'red' : 'black', marginTop: '15px' }}>
-            {isReady ? 'Kamera tidak tersedia atau akses ditolak.' : 'Memuat kamera atau menunggu izin...'}
-        </p>
+        <div style={cameraStyles.loadingContainer}>
+            <div style={cameraStyles.loadingIcon}>📷</div>
+            <p style={{ color: isReady ? 'red' : 'black', marginTop: '15px', fontSize: '16px' }}>
+                {isReady ? 'Kamera tidak tersedia atau akses ditolak.' : 'Memuat kamera atau menunggu izin...'}
+            </p>
+        </div>
       )}
       <canvas ref={canvasRef} style={{ display: 'none' }} />
     </div>

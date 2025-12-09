@@ -3,25 +3,23 @@
 export const COLLAGE_SIZE = 800; 
 
 export const LAYOUT_OPTIONS = {
-    L_4_SQUARE: {
-        name: "4 Foto - Kotak (2x2)",
-        maxPhotos: 4,
-        template: '/frames/template_4_square.png', 
+    L_1_SINGLE: {
+        name: "1 Foto - Polaroid Besar",
+        maxPhotos: 1,
+        template: '/frames/template_1_single_modern.svg', 
         map: [
-            { x: 0, y: 0, w: 400, h: 400 },
-            { x: 400, y: 0, w: 400, h: 400 },
-            { x: 0, y: 400, w: 400, h: 400 },
-            { x: 400, y: 400, w: 400, h: 400 }
+            { x: 110, y: 110, w: 580, h: 440 }
         ]
     },
-    L_3_STRIP: {
-        name: "3 Foto - Strip Vertikal",
-        maxPhotos: 3,
-        template: '/frames/template_3_strip.png', 
+    L_4_SQUARE: {
+        name: "4 Foto - Polaroid Modern",
+        maxPhotos: 4,
+        template: '/frames/template_4_square_modern.svg', 
         map: [
-            { x: 0, y: 0, w: 800, h: 266 },    
-            { x: 0, y: 267, w: 800, h: 266 },  
-            { x: 0, y: 534, w: 800, h: 266 }   
+            { x: 35, y: 35, w: 330, h: 280 },
+            { x: 435, y: 35, w: 330, h: 280 },
+            { x: 35, y: 435, w: 330, h: 280 },
+            { x: 435, y: 435, w: 330, h: 280 }
         ]
     }
 };
